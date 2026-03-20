@@ -1,2 +1,2 @@
 # Echo
-事事有商量 事事有回响
+Less is more. 洞察 回声
