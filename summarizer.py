@@ -22,7 +22,7 @@ def summarize_article(title: str, content_snippet: str, lang: str = "en") -> dic
 {{"title_cn": "...", "summary_cn": "..."}}"""
 
     try:
-        text = get_llm().generate(prompt, max_tokens=400)
+        text = get_llm("news").generate(prompt, max_tokens=400)
         # 提取 JSON 部分（防止模型输出额外文字）
         start = text.find("{")
         end = text.rfind("}") + 1
