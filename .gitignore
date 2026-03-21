@@ -4,3 +4,14 @@ __pycache__/
 *.pyc
 *.pyo
 .DS_Store
+.deploy.conf
+/.idea/Echo.iml
+/.idea/git_toolbox_blame.xml
+/.idea/inspectionProfiles/Project_Default.xml
+/.idea/git_toolbox_prj.xml
+/.idea/GitLink.xml
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/misc.xml
+/.idea/vcs.xml
+/.idea/inspectionProfiles/profiles_settings.xml

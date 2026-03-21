@@ -7,9 +7,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+_log_file = os.path.join(os.path.dirname(__file__), "bot.log")
 logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     level=logging.INFO,
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler(_log_file, encoding="utf-8"),
+    ],
 )
 logger = logging.getLogger(__name__)
 
