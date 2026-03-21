@@ -16,44 +16,7 @@ logger = logging.getLogger(__name__)
 
 CST = pytz.timezone("Asia/Shanghai")
 
-
-def _format_news_message(intl_items: list[dict], cn_items: list[dict]) -> str:
-    today = datetime.now(CST).strftime("%Y-%m-%d")
-    lines = [f"📰 *AI 日报 · {today}*\n"]
-
-    if intl_items:
-        lines.append("🌍 *国际动态*")
-        lines.append("━━━━━━━━━━━━━━")
-        for i, item in enumerate(intl_items, 1):
-            title_cn = item.get("title_cn", item["title"])
-            summary_cn = item.get("summary_cn", "")
-            link = item["link"]
-            source = item["source"]
-            published = item["published_str"]
-
-            lines.append(f"\n*{i}\\. {_escape(title_cn)}*")
-            if summary_cn:
-                lines.append(f"   {_escape(summary_cn)}")
-            lines.append(f"   [{_escape(source)} · {published}]({link})")
-
-    if cn_items:
-        lines.append(f"\n🇨🇳 *国内动态*")
-        lines.append("━━━━━━━━━━━━━━")
-        for i, item in enumerate(cn_items, len(intl_items) + 1):
-            title_cn = item.get("title_cn", item["title"])
-            summary_cn = item.get("summary_cn", "")
-            link = item["link"]
-            source = item["source"]
-            published = item["published_str"]
-
-            lines.append(f"\n*{i}\\. {_escape(title_cn)}*")
-            if summary_cn:
-                lines.append(f"   {_escape(summary_cn)}")
-            lines.append(f"   [{_escape(source)} · {published}]({link})")
-
-    total = len(intl_items) + len(cn_items)
-    lines.append(f"\n共 {total} 条 · 每日 09:00 CST 更新")
-    return "\n".join(lines)
+CATEGORIES = ["🔬 技术突破", "🚀 现象级产品", "💰 商业变现", "🔥 热点事件"]
 
 
 def _escape(text: str) -> str:
@@ -62,8 +25,57 @@ def _escape(text: str) -> str:
     return "".join(f"\\{c}" if c in special else c for c in text)
 
 
+def _format_news_message(items: list[dict]) -> str:
+    today = datetime.now(CST).strftime("%Y\\-%m\\-%d")
+    lines = [f"⚡ *Echo · {today}*"]
+
+    # 按分类分组
+    grouped = {}
+    for item in items:
+        cat = item.get("category", "🔥 热点事件")
+        grouped.setdefault(cat, []).append(item)
+
+    for cat in CATEGORIES:
+        cat_items = grouped.get(cat, [])
+        if not cat_items:
+            continue
+        lines.append(f"\n*{_escape(cat)}*")
+        for item in cat_items:
+            title_cn = item.get("title_cn", item["title"])
+            summary_cn = item.get("summary_cn", "")
+            link = item["link"]
+            source = item["source"]
+            published = item["published_str"]
+
+            lines.append(f"\n[{_escape(title_cn)}]({link})")
+            if summary_cn:
+                lines.append(_escape(summary_cn))
+            lines.append(f"_{_escape(source)} · {_escape(published)}_")
+
+    lines.append(f"\n_共 {len(items)} 条 · 每日 09:00 推送_")
+    return "\n".join(lines)
+
+
+def _split_message(text: str, limit: int = 4096) -> list[str]:
+    """Split message into chunks under Telegram's character limit."""
+    if len(text) <= limit:
+        return [text]
+    chunks, current = [], []
+    current_len = 0
+    for line in text.split("\n"):
+        # +1 for the newline we'll rejoin with
+        if current_len + len(line) + 1 > limit and current:
+            chunks.append("\n".join(current))
+            current, current_len = [], 0
+        current.append(line)
+        current_len += len(line) + 1
+    if current:
+        chunks.append("\n".join(current))
+    return chunks
+
+
 async def _enrich_with_summaries(items: list[dict]) -> list[dict]:
-    """并发调用 Claude API 为每条新闻生成摘要。"""
+    """并发调用 LLM 为每条新闻生成分类和摘要。"""
     loop = asyncio.get_event_loop()
 
     async def summarize_one(item: dict) -> dict:
@@ -72,7 +84,6 @@ async def _enrich_with_summaries(items: list[dict]) -> list[dict]:
             summarize_article,
             item["title"],
             item["content_snippet"],
-            item["lang"],
         )
         return {**item, **result}
 
@@ -109,13 +120,13 @@ async def cmd_news(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
-        "*Echo - AI 资讯助手*\n\n"
+        "*Echo \\- AI 资讯助手*\n\n"
         "/start — 订阅每日 AI 新闻推送\n"
         "/stop  — 取消订阅\n"
         "/news  — 立即获取今日最新 AI 资讯\n"
         "/help  — 显示此帮助\n\n"
-        "每天 09:00 北京时间自动推送国内外 AI 头条，含中文摘要。",
-        parse_mode=ParseMode.MARKDOWN,
+        "每天 09:00 北京时间自动推送 AI 头条，含分类标签和中文点评。",
+        parse_mode=ParseMode.MARKDOWN_V2,
     )
 
 
@@ -141,26 +152,32 @@ async def _fetch_and_send(bot, chat_ids: list[int]) -> None:
                 pass
         return
 
-    # 并发生成摘要
-    intl_enriched = await _enrich_with_summaries(raw["intl"])
-    cn_enriched = await _enrich_with_summaries(raw["cn"])
+    enriched = await _enrich_with_summaries(raw)
+    message = _format_news_message(enriched)
 
-    message = _format_news_message(intl_enriched, cn_enriched)
-
+    chunks = _split_message(message)
     for chat_id in chat_ids:
         try:
-            await bot.send_message(
-                chat_id=chat_id,
-                text=message,
-                parse_mode=ParseMode.MARKDOWN_V2,
-                disable_web_page_preview=True,
-            )
+            for chunk in chunks:
+                await bot.send_message(
+                    chat_id=chat_id,
+                    text=chunk,
+                    parse_mode=ParseMode.MARKDOWN_V2,
+                    disable_web_page_preview=True,
+                )
         except Exception as e:
             logger.error(f"[bot] 发送给 {chat_id} 失败: {e}")
 
 
 def build_application(token: str) -> Application:
-    app = Application.builder().token(token).build()
+    app = (
+        Application.builder()
+        .token(token)
+        .read_timeout(30)
+        .write_timeout(30)
+        .connect_timeout(15)
+        .build()
+    )
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("stop", cmd_stop))
     app.add_handler(CommandHandler("news", cmd_news))

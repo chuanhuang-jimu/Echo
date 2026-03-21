@@ -19,8 +19,11 @@ def main() -> None:
     if not token:
         raise RuntimeError("TELEGRAM_BOT_TOKEN 未设置，请检查 .env 文件")
 
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise RuntimeError("ANTHROPIC_API_KEY 未设置，请检查 .env 文件")
+    from llm import get_llm
+    try:
+        get_llm("news")
+    except RuntimeError as e:
+        raise RuntimeError(f"LLM 配置错误: {e}")
 
     from bot import build_application, send_daily_news
 

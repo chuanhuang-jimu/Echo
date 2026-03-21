@@ -5,20 +5,18 @@ from bs4 import BeautifulSoup
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-MAX_INTL_ITEMS = int(os.getenv("MAX_INTL_ITEMS", "7"))
-MAX_CN_ITEMS = int(os.getenv("MAX_CN_ITEMS", "3"))
+MAX_ITEMS = int(os.getenv("MAX_NEWS_ITEMS", "10"))
 
-INTL_FEEDS = [
+FEEDS = [
+    # 综合 AI 新闻
     {"name": "TechCrunch AI", "url": "https://techcrunch.com/tag/artificial-intelligence/feed/", "lang": "en"},
-    {"name": "MIT Tech Review", "url": "https://www.technologyreview.com/feed/", "lang": "en"},
     {"name": "The Verge AI", "url": "https://www.theverge.com/ai-artificial-intelligence/rss/index.xml", "lang": "en"},
     {"name": "VentureBeat AI", "url": "https://venturebeat.com/category/ai/feed/", "lang": "en"},
     {"name": "Wired AI", "url": "https://www.wired.com/feed/tag/artificial-intelligence/latest/rss", "lang": "en"},
-]
-
-CN_FEEDS = [
-    {"name": "机器之心", "url": "https://www.jiqizhixin.com/rss", "lang": "zh"},
-    {"name": "量子位", "url": "https://www.qbitai.com/feed", "lang": "zh"},
+    {"name": "MIT Tech Review", "url": "https://www.technologyreview.com/feed/", "lang": "en"},
+    # 官方博客（Claude / Gemini 动态）
+    {"name": "Anthropic", "url": "https://www.anthropic.com/feed", "lang": "en"},
+    {"name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/", "lang": "en"},
 ]
 
 
@@ -102,24 +100,10 @@ def _parse_feed(feed_config: dict, max_items: int) -> list[dict]:
     return results
 
 
-def fetch_raw_news() -> dict:
-    """
-    抓取所有 RSS 源，返回：
-    {
-        "intl": [最多 MAX_INTL_ITEMS 条，按时间降序],
-        "cn":   [最多 MAX_CN_ITEMS 条，按时间降序]
-    }
-    """
-    intl_items = []
-    for feed in INTL_FEEDS:
-        intl_items.extend(_parse_feed(feed, max_items=3))
-    intl_items.sort(key=lambda x: x["published"], reverse=True)
-    intl_items = intl_items[:MAX_INTL_ITEMS]
-
-    cn_items = []
-    for feed in CN_FEEDS:
-        cn_items.extend(_parse_feed(feed, max_items=3))
-    cn_items.sort(key=lambda x: x["published"], reverse=True)
-    cn_items = cn_items[:MAX_CN_ITEMS]
-
-    return {"intl": intl_items, "cn": cn_items}
+def fetch_raw_news() -> list[dict]:
+    """抓取所有 RSS 源，返回最多 MAX_ITEMS 条新闻，按时间降序。"""
+    items = []
+    for feed in FEEDS:
+        items.extend(_parse_feed(feed, max_items=3))
+    items.sort(key=lambda x: x["published"], reverse=True)
+    return items[:MAX_ITEMS]
