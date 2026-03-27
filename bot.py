@@ -20,7 +20,11 @@ logger = logging.getLogger(__name__)
 CST = pytz.timezone("Asia/Shanghai")
 
 
-def _format_news_message(intl_items: list[dict], cn_items: list[dict]) -> str:
+def _format_news_message(
+    intl_items: list[dict],
+    cn_items: list[dict],
+    devtools_items: list[dict] | None = None,
+) -> str:
     today = datetime.now(CST).strftime("%Y-%m-%d")
     lines = [f"📰 *AI 日报 · {today}*\n"]
 
@@ -54,7 +58,23 @@ def _format_news_message(intl_items: list[dict], cn_items: list[dict]) -> str:
                 lines.append(f"   {_escape(summary_cn)}")
             lines.append(f"   [{_escape(source)} · {published}]({link})")
 
-    total = len(intl_items) + len(cn_items)
+    if devtools_items:
+        offset = len(intl_items) + len(cn_items)
+        lines.append(f"\n💻 *开发工具动态*")
+        lines.append("━━━━━━━━━━━━━━")
+        for i, item in enumerate(devtools_items, offset + 1):
+            title_cn = item.get("title_cn", item["title"])
+            summary_cn = item.get("summary_cn", "")
+            link = item["link"]
+            source = item["source"]
+            published = item["published_str"]
+
+            lines.append(f"\n*{i}\\. {_escape(title_cn)}*")
+            if summary_cn:
+                lines.append(f"   {_escape(summary_cn)}")
+            lines.append(f"   [{_escape(source)} · {published}]({link})")
+
+    total = len(intl_items) + len(cn_items) + len(devtools_items or [])
     lines.append(f"\n共 {total} 条 · 每日 09:00 CST 更新")
     return "\n".join(lines)
 
@@ -121,7 +141,7 @@ async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "/xhs\\_fetch   — 抓取博主最新笔记+评论（可复制到 NotebookLM）\n"
         "/xhs\\_context — 查看或更新博主思想模型摘要\n"
         "/xhs\\_advice  — 生成今日投资参考建议\n\n"
-        "每天 09:00 北京时间自动推送国内外 AI 头条，含中文摘要。",
+        "每天 09:00 北京时间自动推送国内外 AI 头条 \\+ 开发工具动态，含中文摘要。",
         parse_mode=ParseMode.MARKDOWN,
     )
 
@@ -261,10 +281,13 @@ async def _fetch_and_send(bot, chat_ids: list[int]) -> None:
         return
 
     # 并发生成摘要
-    intl_enriched = await _enrich_with_summaries(raw["intl"])
-    cn_enriched = await _enrich_with_summaries(raw["cn"])
+    intl_enriched, cn_enriched, devtools_enriched = await asyncio.gather(
+        _enrich_with_summaries(raw["intl"]),
+        _enrich_with_summaries(raw["cn"]),
+        _enrich_with_summaries(raw.get("devtools", [])),
+    )
 
-    message = _format_news_message(intl_enriched, cn_enriched)
+    message = _format_news_message(intl_enriched, cn_enriched, devtools_enriched)
 
     for chat_id in chat_ids:
         try:

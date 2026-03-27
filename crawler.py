@@ -7,6 +7,7 @@ from email.utils import parsedate_to_datetime
 
 MAX_INTL_ITEMS = int(os.getenv("MAX_INTL_ITEMS", "7"))
 MAX_CN_ITEMS = int(os.getenv("MAX_CN_ITEMS", "3"))
+MAX_DEVTOOLS_ITEMS = int(os.getenv("MAX_DEVTOOLS_ITEMS", "4"))
 
 INTL_FEEDS = [
     {"name": "TechCrunch AI", "url": "https://techcrunch.com/tag/artificial-intelligence/feed/", "lang": "en"},
@@ -19,6 +20,13 @@ INTL_FEEDS = [
 CN_FEEDS = [
     {"name": "机器之心", "url": "https://www.jiqizhixin.com/rss", "lang": "zh"},
     {"name": "量子位", "url": "https://www.qbitai.com/feed", "lang": "zh"},
+]
+
+DEVTOOLS_FEEDS = [
+    {"name": "Claude Code", "url": "https://github.com/anthropics/claude-code/releases.atom", "lang": "en"},
+    {"name": "Gemini CLI", "url": "https://github.com/google-gemini/gemini-cli/releases.atom", "lang": "en"},
+    {"name": "GitHub Changelog", "url": "https://github.blog/changelog/feed/", "lang": "en"},
+    {"name": "Google AI Blog", "url": "https://ai.googleblog.com/feeds/posts/default", "lang": "en"},
 ]
 
 
@@ -106,8 +114,9 @@ def fetch_raw_news() -> dict:
     """
     抓取所有 RSS 源，返回：
     {
-        "intl": [最多 MAX_INTL_ITEMS 条，按时间降序],
-        "cn":   [最多 MAX_CN_ITEMS 条，按时间降序]
+        "intl":     [最多 MAX_INTL_ITEMS 条，按时间降序],
+        "cn":       [最多 MAX_CN_ITEMS 条，按时间降序],
+        "devtools": [最多 MAX_DEVTOOLS_ITEMS 条，按时间降序]
     }
     """
     intl_items = []
@@ -122,4 +131,10 @@ def fetch_raw_news() -> dict:
     cn_items.sort(key=lambda x: x["published"], reverse=True)
     cn_items = cn_items[:MAX_CN_ITEMS]
 
-    return {"intl": intl_items, "cn": cn_items}
+    devtools_items = []
+    for feed in DEVTOOLS_FEEDS:
+        devtools_items.extend(_parse_feed(feed, max_items=2))
+    devtools_items.sort(key=lambda x: x["published"], reverse=True)
+    devtools_items = devtools_items[:MAX_DEVTOOLS_ITEMS]
+
+    return {"intl": intl_items, "cn": cn_items, "devtools": devtools_items}
