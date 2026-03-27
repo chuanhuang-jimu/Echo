@@ -14,6 +14,7 @@ def summarize_article(title: str, content_snippet: str) -> dict:
    - 🔬 技术突破（重点关注 Claude、Gemini 等模型/工具的新能力）
    - 🚀 现象级产品（产品设计亮点、技术实现方式）
    - 💰 商业变现（AI 公司盈利模式、融资、营收）
+   - 🛠️ 编程工具（Claude Code、Gemini CLI、Cursor、Copilot、Aider 等 AI 编程工具的版本更新和新功能）
    - 🔥 热点事件（行业重大新闻、政策、人事变动）
 
 2. 中文标题：简洁有力，突出核心信息

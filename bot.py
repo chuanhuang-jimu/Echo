@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 CST = pytz.timezone("Asia/Shanghai")
 
-CATEGORIES = ["🔬 技术突破", "🚀 现象级产品", "💰 商业变现", "🔥 热点事件"]
+CATEGORIES = ["🔬 技术突破", "🛠️ 编程工具", "🚀 现象级产品", "💰 商业变现", "🔥 热点事件"]
 
 
 def _escape(text: str) -> str:

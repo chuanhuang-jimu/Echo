@@ -5,7 +5,7 @@ from bs4 import BeautifulSoup
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-MAX_ITEMS = int(os.getenv("MAX_NEWS_ITEMS", "10"))
+MAX_ITEMS = int(os.getenv("MAX_NEWS_ITEMS", "15"))
 
 FEEDS = [
     # 综合 AI 新闻
@@ -17,6 +17,11 @@ FEEDS = [
     # 官方博客（Claude / Gemini 动态）
     {"name": "Anthropic", "url": "https://www.anthropic.com/feed", "lang": "en"},
     {"name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/", "lang": "en"},
+    # AI 编程工具动态（GitHub Releases + 官方渠道）
+    {"name": "Aider", "url": "https://github.com/Aider-AI/aider/releases.atom", "lang": "en"},
+    {"name": "Continue", "url": "https://github.com/continuedev/continue/releases.atom", "lang": "en"},
+    {"name": "Cline", "url": "https://github.com/cline/cline/releases.atom", "lang": "en"},
+    {"name": "GitHub Blog AI", "url": "https://github.blog/category/ai/feed/", "lang": "en"},
 ]
 
 
